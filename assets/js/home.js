@@ -74,8 +74,7 @@ function setupHero() {
   let current = 0;
   let intervalId = null;
   const hero = heroMedia.closest(".hero");
-  const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-  let playing = !motion?.matches;
+  let playing = true;
   let start = null;
   const toggle = document.createElement("button");
   toggle.type = "button";
@@ -143,10 +142,6 @@ function setupHero() {
     restartTimer();
   });
   document.addEventListener("visibilitychange", restartTimer);
-  motion?.addEventListener?.("change", (e) => {
-    playing = !e.matches;
-    restartTimer();
-  });
   hero.addEventListener(
     "touchstart",
     (e) => {
