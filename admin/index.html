@@ -1,0 +1,168 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Products · Creative Detour</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6f2;color:#20231f;font:14px Arial,sans-serif}header,.row,nav,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{background:#1c211e;color:white;padding:17px max(5%,(100% - 1180px)/2);font-size:19px;letter-spacing:-.7px}header i{font:bold 23px Arial;color:#191d18;background:#c5fa64;padding:4px 9px;border-radius:9px}small,p{font:13px/1.55 Arial;color:#676e67;letter-spacing:0}header small{color:#ccd2cd}main{width:90%;max-width:1180px;margin:38px auto}.push{margin-left:auto}h1{font-size:clamp(32px,5vw,47px);letter-spacing:-2px;margin:0}button,input,select,textarea{color:inherit;font:inherit;border:1px solid #dadcd5;background:white;border-radius:9px;padding:11px 14px;min-width:0}button,select{cursor:pointer}button{font-weight:600}button:hover{border-color:#626960;background:#f3f5ef}button:disabled{opacity:.5}button.primary{background:#bdf663;color:#182216;border-color:#b2e65f;padding:13px 19px}button.primary:hover{background:#a7ec3c}nav{gap:5px;margin:24px 0 17px}nav button{border:0;background:transparent;color:#626860;padding:9px 13px}nav .on{background:#222822;color:white}nav span{opacity:.7;margin-left:6px;font-size:12px}.tools{margin-bottom:20px}.tools input{flex:1}.tools select{max-width:44%}#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:19px}article{background:white;border:1px solid #e2e3dc;border-radius:15px;overflow:hidden;position:relative}article img,.photo{width:100%;aspect-ratio:1.24;object-fit:contain;background:#ebece7;display:block}article img{cursor:pointer}article section{padding:16px}article b{display:block;margin:6px 0 14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:16px}article button{font-size:12px;padding:8px 10px}.tag{position:absolute;left:12px;top:12px;background:#fff5cd;font:bold 11px Arial;padding:7px 10px;border-radius:20px;pointer-events:none}.Published{background:#d8f7df;color:#175336}.Hidden,.Trash{background:#eee}dialog{width:min(640px,97%);max-height:94dvh;padding:0;border:0;border-radius:19px;color:inherit}dialog::backdrop{background:#10160f99}form{padding:22px}h2{margin:0;font-size:24px;letter-spacing:-1px}label{display:grid;gap:7px;margin:15px 0;font:bold 13px Arial;min-width:0}label>*{font:14px Arial;width:100%}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.grid label{margin:7px 0}textarea{resize:vertical}.photo{width:105px;height:105px;border-radius:10px}#drop{border:1px dashed #abb3a4;border-radius:12px;padding:10px;flex-wrap:nowrap;background:#f9faf7}#drop label{flex:1;cursor:pointer}input[type=file]{font-size:12px;padding:4px;border:none;background:transparent}footer{position:sticky;bottom:0;background:white;padding:14px 0;border-top:1px solid #ddd;margin-top:15px}#remove{color:#95372a}#msg{color:#a42b13;margin:0;width:100%}#auth{max-width:450px;margin:10vh auto;background:white;border-radius:16px}#notice{background:#e7ebdf;padding:11px 16px;border-radius:9px} [hidden]{display:none!important}
+@media(max-width:600px){main{margin:23px auto}nav{gap:1px;margin:15px 0}nav button{font-size:12px;padding:8px 5px}nav span{margin-left:3px}header small{font-size:11px}.tools{gap:5px}.tools>*{padding:10px;font-size:13px}form{padding:14px}.grid{gap:7px}footer{gap:5px}footer button,footer button.primary{font-size:12px;padding:11px 8px}#list{grid-template-columns:1fr}article img{height:240px}}
+</style>
+<header><i>↗</i><strong>Creative Detour</strong><small class=push id=mode>Store admin</small><button id=logout hidden style="color:#222">Sign out</button></header>
+<main><form id=auth hidden><h2>Store sign in</h2><label>Admin key<input id=key type=password required autocomplete=current-password></label><button class=primary>Sign in</button><p id=error></p></form>
+<div id=app hidden><div class=row><h1>Products</h1><button class="push primary" id=add>＋ Add product</button></div>
+<p id=notice hidden></p><nav></nav><div class=tools><input type=search id=query placeholder="Search by name or ID" aria-label="Search products"><select id=filter aria-label="Category"></select><select id=sort aria-label="Sort"><option>Recent first</option><option>Name A–Z</option><option>Price low to high</option></select></div><div id=list></div></div></main>
+<dialog><form id=editor><div class=row><h2 id=heading></h2><button class=push type=button id=close aria-label=Close>✕</button></div>
+<label>Apply a template<select id=template><option value="">Keep current details</option></select></label>
+<div class=row id=drop><img class=photo id=preview alt="Cover"><label>Drop or choose a cover image<input type=file id=file accept="image/jpeg,image/png,image/webp,image/gif"><small>JPG, PNG, GIF or WebP · up to 3 MB</small></label></div>
+<label>Product name<input required maxlength=120 id=title placeholder="e.g. Midnight Oversized Tee"></label>
+<div class=grid><label>Price (₹)<input id=price type=number min=1 required></label><label>Shipping (₹)<input id=shipping type=number min=0 required></label>
+<label>COD charge (₹)<input id=codCharge type=number min=0 required></label><label>COD advance (₹)<input id=codAdvance type=number min=0 required></label>
+<label>Categories<input id=categories required list=cats></label><datalist id=cats></datalist><label>Badge<input id=badge placeholder="New"></label>
+<label>Sizes<input id=sizes></label><label>Colours<input id=colors></label></div>
+<small>Separate multiple categories, sizes or colours with commas.</small>
+<label>Size chart path or URL<input id=sizeChart></label>
+<label>Description<textarea rows=3 id=description></textarea></label>
+<label>Variants (optional)<textarea rows=3 id=variants placeholder="A4 | 160&#10;A3 | 180"></textarea><small>One size and price per line, separated by |</small></label>
+<footer><p id=msg role=alert></p><button type=button id=remove>Trash</button><select class=push id=status aria-label=Status><option>Draft</option><option>Published</option><option>Hidden</option></select><button class=primary id=save>Save product</button></footer></form></dialog>
+<script type=module>
+const local=false, seed=[];
+const $=id=>document.getElementById(id), modal=document.querySelector('dialog'), nav=document.querySelector('nav')
+let records=[],current,photo,group='All',token='',db
+const templates={
+'Oversized tee · 240 GSM':['Oversized Tees',999,'oversizedtee','240 GSM French terry oversized tee.'],
+'Baby tee':['Baby Tees',599,'baby-tee','Fitted baby tee.'],
+'Regular tee':['Graphic Tees',599,'regulartee','Regular fit graphic tee.'],
+'Poster':['Posters',160,'','Available with or without a frame.'],
+'Tapestry':['Tapestries',499,'','Polyester wall tapestry with finished edges.']}
+for(const name in templates)$('template').add(new Option(name,name))
+const fields=['title','price','shipping','codCharge','codAdvance','categories','badge','sizes','colors','sizeChart','description']
+const split=s=>s.split(',').map(v=>v.trim()).filter(Boolean)
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
+const src=p=>p.media?.src?.replace(/^\.\//,'../')||'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg"/%3E'
+async function api(body){
+ const r=await fetch('/api/catalog',{method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error||'Save failed')
+ return data
+}
+function request(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function start(){
+ let base=seed, changes
+ if(local){
+ $('mode').textContent='Local preview'
+ $('notice').hidden=false;$('notice').textContent='June catalogue preview · Changes stay in this browser. Publishing here only changes the preview.'
+ const open=indexedDB.open('detour-preview-v1',1)
+ open.onupgradeneeded=()=>open.result.createObjectStore('items',{keyPath:'id'})
+ db=await request(open)
+ changes=(await request(db.transaction('items').objectStore('items').getAll())).sort((a,b)=>b.time-a.time)
+ }else{
+ changes=await api()
+ base=(await import('../assets/js/data/original-products.js')).products
+ $('logout').hidden=false
+ }
+ records=[...changes,...base.filter(p=>!changes.some(x=>x.id===p.id)).map(item=>({item,id:item.id,status:'Published'}))]
+ $('auth').hidden=true;$('app').hidden=false;draw()
+}
+function draw(){
+ const cats=[...new Set(records.flatMap(x=>x.item.categories||[]))].sort(),old=$('filter').value
+ $('filter').replaceChildren(new Option('All categories',''),...cats.map(c=>new Option(c,c)))
+ $('cats').replaceChildren(...cats.map(c=>new Option(c,c)))
+ if(cats.includes(old))$('filter').value=old
+ nav.replaceChildren()
+ const match=(x,g)=>g==='All'?x.status!=='Trash':x.status===g
+ for(const g of ['All','Published','Draft','Hidden','Trash']){
+ let btn=document.createElement('button');btn.innerHTML=g+'<span>'+records.filter(x=>match(x,g)).length+'</span>';btn.className=g===group?'on':'';btn.onclick=()=>{group=g;draw()};nav.append(btn)
+ }
+ let shown=records.filter(x=>match(x,group)&&(!queryValue()||(x.item.title+' '+x.id).toLowerCase().includes(queryValue()))&&(!$('filter').value||x.item.categories.includes($('filter').value)))
+ if($('sort').selectedIndex===1)shown.sort((a,b)=>a.item.title.localeCompare(b.item.title))
+ if($('sort').selectedIndex===2)shown.sort((a,b)=>a.item.price-b.item.price)
+ $('list').replaceChildren()
+ for(const x of shown){
+ const p=x.item,el=document.createElement('article')
+ el.innerHTML='<img loading=lazy alt="'+esc(p.title)+'" src="'+esc(src(p))+'"><span class="tag '+x.status+'">'+x.status+'</span><section><small>'+esc(p.categories.join(' · '))+'</small><b title="'+esc(p.title)+'">'+esc(p.title)+'</b><div class=row><strong>₹'+Number(p.price).toLocaleString('en-IN')+'</strong><button class=push>Duplicate</button><button>'+(x.status==='Trash'?'Restore':'Edit')+'</button></div></section>'
+ el.querySelector('img').onclick=el.querySelector('button:last-child').onclick=()=>edit(x)
+ el.querySelector('button').onclick=()=>edit(x,true)
+ $('list').append(el)
+ }
+ if(!shown.length)$('list').textContent='No matching products.'
+}
+function queryValue(){return $('query').value.trim().toLowerCase()}
+function edit(x,copy=false){
+ $('editor').reset();current=copy?null:x;photo=''
+ const p=x?.item||{shipping:60,codCharge:50,codAdvance:199}
+ for(const k of fields)$(k).value=Array.isArray(p[k])?p[k].join(', '):p[k]??''
+ $('variants').value=(p.variants||[]).map(v=>v.size+' | '+v.price).join('\n')
+ $('heading').textContent=copy?'Duplicate product':x?'Edit product':'Add product'
+ if(copy)$('title').value+=' (copy)'
+ $('status').value=current&&x.status!=='Trash'?x.status:'Draft'
+ $('remove').hidden=!current||x.status==='Trash'
+ $('preview').src=copy?src({}):src(p);$('msg').textContent=''
+ modal.showModal();modal.scrollTop=0
+}
+$('template').onchange=()=>{
+ const t=templates[$('template').value];if(!t)return
+ const [cat,price,chart,desc]=t
+ $('categories').value=cat;$('price').value=price;$('description').value=desc
+ $('sizeChart').value=chart?'./assets/media/size-charts/'+chart+'-chart.png':''
+ $('sizes').value=chart?'XS, S, M, L, XL, XXL':'DEFAULT'
+ $('colors').value=chart?'White, Black':'DEFAULT'
+ $('variants').value=cat==='Posters'?'A4 | 160\nA4 + Frame | 640\nA3 | 180\nA3 + Frame | 900':''
+}
+function choose(f){
+ if(!f)return
+ if(!/^image\/(png|jpeg|webp|gif)$/.test(f.type)||f.size>3000000){$('msg').textContent='Use a JPG, PNG, GIF or WebP under 3 MB.';return}
+ const reader=new FileReader();$('save').disabled=true
+ reader.onload=()=>{photo=reader.result;$('preview').src=photo;$('msg').textContent=''}
+ reader.onloadend=()=>$('save').disabled=false
+ reader.readAsDataURL(f)
+}
+$('file').onchange=e=>choose(e.target.files[0])
+$('drop').ondragover=e=>e.preventDefault()
+$('drop').ondrop=e=>{e.preventDefault();choose(e.dataTransfer.files[0])}
+async function persist(row){
+ if(local){
+ const tx=db.transaction('items','readwrite')
+ tx.objectStore('items').put({...row,time:Date.now()})
+ await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})
+ }else await api(row)
+ records=[row,...records.filter(x=>x.id!==row.id)]
+ group='All';$('query').value='';$('filter').value='';$('sort').selectedIndex=0;draw();modal.close()
+}
+async function busy(fn){
+ $('msg').textContent=''
+ const controls=[...$('editor').elements]
+ controls.forEach(c=>c.disabled=true);modal.oncancel=e=>e.preventDefault()
+ try{await fn()}catch(e){$('msg').textContent=e.message}finally{controls.forEach(c=>c.disabled=false);modal.oncancel=null}
+}
+$('remove').onclick=()=>{if(confirm('Move this listing to Trash? You can restore it later.'))busy(()=>persist({...current,status:'Trash'}))}
+$('editor').onsubmit=e=>{
+ e.preventDefault()
+ busy(async()=>{
+ const p={...current?.item}
+ for(const k of fields)p[k]=$(k).type==='number'?Number($(k).value):$(k).value.trim()
+ if(!p.title||fields.some(k=>/[<>]/.test(p[k])))throw Error('Enter a name and use plain text.')
+ for(const k of ['categories','sizes','colors'])p[k]=split(p[k])
+ if(!p.categories.length)throw Error('Add a category.')
+ if(!p.sizes.length)p.sizes=['DEFAULT']
+ if(!p.colors.length)p.colors=['DEFAULT']
+ if(p.sizeChart&&!/^(https:\/\/|\.\/|\/[^/])/.test(p.sizeChart))throw Error('Use a relative path starting with ./ or an HTTPS chart URL.')
+ const lines=$('variants').value.trim()
+ if(lines)p.variants=lines.split('\n').map((line,i)=>{
+ const [size,amount,...extra]=line.split('|').map(s=>s.trim())
+ if(!size||/[<>]/.test(size)||extra.length||!Number.isSafeInteger(+amount)||+amount<1)throw Error('Use Size | Price on variant line '+(i+1))
+ return {...current?.item.variants?.find(v=>v.size===size),size,price:+amount}
+ });else delete p.variants
+ const status=$('status').value
+ if(status==='Published'&&!photo&&!p.media?.src)throw Error('Add a cover image to publish.')
+ if(p.codAdvance>Math.min(...(p.variants||[p]).map(v=>v.price))+p.shipping+p.codCharge)throw Error('COD advance exceeds the lowest total.')
+ if(current?.status==='Published'&&status!=='Published'&&!confirm('This will unlist the product. Continue?'))return
+ const slug=p.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,90)||'product'
+ p.id=current?.id||slug+'-'+crypto.randomUUID().slice(0,8)
+ if(photo)p.media={type:photo.startsWith('data:image/gif')?'gif':'image',src:local?photo:(await api({photo})).src,alt:p.title}
+ await persist({id:p.id,status,item:p})
+ })
+}
+$('add').onclick=()=>edit()
+$('close').onclick=()=>modal.close()
+$('filter').onchange=$('sort').onchange=$('query').oninput=draw
+$('logout').onclick=()=>location.reload()
+$('auth').onsubmit=async e=>{e.preventDefault();token=$('key').value.trim();$('key').value='';try{if(!token)throw Error('Enter your admin key.');await start()}catch(e){$('error').textContent=e.message}}
+if(local)start().catch(e=>{document.querySelector('main').textContent='Open this file in Chrome or Brave with browser storage enabled. '+e.message})
+else $('auth').hidden=false
+</script></html>
