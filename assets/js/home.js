@@ -66,15 +66,30 @@ function setupHero() {
     btn.className = "hero__indicator";
     btn.type = "button";
     btn.setAttribute("aria-label", `Go to slide ${index + 1}`);
-    btn.addEventListener("click", () => activateSlide(index, true));
+    btn.addEventListener("click", () => activateSlide(index));
     heroIndicators.appendChild(btn);
     return btn;
   });
 
   let current = 0;
   let intervalId = null;
-  let isHovering = false;
-  let touchStartX = 0;
+  const hero = heroMedia.closest(".hero");
+  const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  let playing = !motion?.matches;
+  let start = null;
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "hero__arrow";
+  toggle.style.cssText = "width:36px;height:36px;flex:none;font-size:15px;";
+  heroIndicators.append(toggle);
+  heroIndicators.style.gap = "6px";
+  heroIndicators.parentElement.style.gap = "6px";
+  heroIndicators.style.minWidth = "0";
+  buttons.forEach((btn, i) => {
+    btn.style.cssText =
+      "height:32px;max-width:8vw;padding:0;background-clip:content-box;border-top:14px solid transparent;border-bottom:14px solid transparent;border-radius:0;";
+    btn.style.boxSizing = "border-box";
+  });
 
   function syncContent(index) {
     const slide = heroSlides[index];
@@ -89,7 +104,7 @@ function setupHero() {
     heroFocus.textContent = slide.focus;
   }
 
-  function activateSlide(index, userInitiated = false) {
+  function activateSlide(index) {
     current = (index + slides.length) % slides.length;
     requestSlide(slides[current], current);
     slides.forEach((slide, i) =>
@@ -100,7 +115,10 @@ function setupHero() {
     );
     syncContent(current);
 
-    if (userInitiated) restartTimer();
+    buttons.forEach((btn, i) =>
+      btn.setAttribute("aria-current", String(i === current)),
+    );
+    restartTimer();
   }
 
   function next() {
@@ -112,50 +130,68 @@ function setupHero() {
   }
 
   function restartTimer() {
-    if (intervalId) clearInterval(intervalId);
-    if (
-      isHovering ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    intervalId = setInterval(next, 7000);
+    clearTimeout(intervalId);
+    toggle.textContent = playing ? "Ⅱ" : "▶";
+    toggle.title = playing ? "Pause slideshow" : "Play slideshow";
+    toggle.setAttribute("aria-label", toggle.title);
+    if (playing && !document.hidden && slides.length > 1) {
+      intervalId = setTimeout(next, 4000);
+    }
   }
-
-  heroMedia.addEventListener("mouseenter", () => {
-    isHovering = true;
-    if (intervalId) clearInterval(intervalId);
-  });
-
-  heroMedia.addEventListener("mouseleave", () => {
-    isHovering = false;
+  toggle.addEventListener("click", () => {
+    playing = !playing;
     restartTimer();
   });
-
-  heroMedia.addEventListener(
+  document.addEventListener("visibilitychange", restartTimer);
+  motion?.addEventListener?.("change", (e) => {
+    playing = !e.matches;
+    restartTimer();
+  });
+  hero.addEventListener(
     "touchstart",
     (e) => {
-      touchStartX = e.touches[0].clientX;
+      const t = e.touches[0];
+      start =
+        e.touches.length === 1 && !e.target.closest("a,button")
+          ? [t.clientX, t.clientY]
+          : null;
+      if (start) clearTimeout(intervalId);
     },
     { passive: true },
   );
-
-  heroMedia.addEventListener(
+  hero.addEventListener("touchcancel", () => {
+    start = null;
+    restartTimer();
+  });
+  hero.addEventListener(
     "touchend",
     (e) => {
-      const touchEndX = e.changedTouches[0].clientX;
-      const delta = touchEndX - touchStartX;
-      if (Math.abs(delta) > 45) {
-        delta < 0 ? next() : prev();
-      }
+      if (!start) return;
+      const t = e.changedTouches[0],
+        dx = t.clientX - start[0],
+        dy = t.clientY - start[1];
+      start = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4)
+        dx < 0 ? next() : prev();
+      else restartTimer();
     },
     { passive: true },
   );
-
+  hero.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") next();
+    if (e.key === "ArrowLeft") prev();
+  });
+  // Start fetching the second image once the first banner has finished loading.
+  const first = slides[0].querySelector("img");
+  function warmNext() {
+    if (playing && slides[1]) requestSlide(slides[1], 1);
+  }
+  if (first?.complete) warmNext();
+  else first?.addEventListener("load", warmNext, { once: true });
   prevBtn?.addEventListener("click", prev);
   nextBtn?.addEventListener("click", next);
 
   activateSlide(0);
-  restartTimer();
 }
 
 function renderFeatured() {
