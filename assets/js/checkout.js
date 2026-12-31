@@ -1,126 +1,78 @@
 import { products } from "./data/products.js";
 document.body.classList.add("is-ready");
-const params = new URLSearchParams(
-  window.location.search
-);
+const params = new URLSearchParams(window.location.search);
 
+const paymentLoading = document.getElementById("paymentLoading");
 
-const paymentLoading =
-  document.getElementById(
-    "paymentLoading"
-  );
+const productId = params.get("id");
 
-const productId =
-  params.get("id");
+const size = params.get("size");
 
-const size =
-  params.get("size");
+const color = params.get("color");
 
-const color =
-  params.get("color");
-
-const selectedPrice =
-  Number(
-    params.get("price")
-  ) || selectedPrice;
-
-const product =
-  products.find(
-    item => item.id === productId
-  );
-
-if (!product) {
-
-  document.body.innerHTML =
-    "<h1>Product not found</h1>";
-
-  throw new Error(
-    "Product not found"
-  );
+const product = products.find((p) => p.id === productId);
+const selectedPrice = product?.variants
+  ? product.variants.find((v) => v.size === size)?.price
+  : product?.sizes?.includes(size)
+    ? product.price
+    : null;
+if (!product || !selectedPrice || !product.colors?.includes(color)) {
+  document.querySelector(".loader-note span").textContent =
+    "Please choose your product options again.";
+  throw Error("Invalid selection");
 }
+const token = productId === "Custom-tee";
+document.querySelector("main").hidden = false;
+document.querySelector(".loader-note span").remove();
+document.getElementById("checkoutTitle").textContent = product.title;
 
-document.getElementById(
-  "checkoutTitle"
-).textContent =
-  product.title;
+const summary = document.querySelector("#checkoutSummary");
+function line(label, value) {
+  const p = document.createElement("p");
+  const strong = document.createElement("strong");
+  strong.textContent = label + " ";
+  p.append(strong, String(value));
+  summary.append(p);
+}
+if (size !== "DEFAULT") line("Size", size);
+if (color !== "DEFAULT") line("Colour", color);
+line("Product", "₹" + selectedPrice);
+line("Shipping", "₹" + product.shipping);
+line("Total prepaid", "₹" + (selectedPrice + product.shipping));
+if (token)
+  document.querySelector("#codButton").closest(".payment-card").hidden = true;
+else
+  line(
+    "Total with COD",
+    "₹" +
+      (selectedPrice + product.shipping + product.codCharge) +
+      " (includes ₹" +
+      product.codCharge +
+      " fee)",
+  );
 
-document.getElementById(
-  "checkoutSummary"
-).innerHTML = `
-  <p><strong>Size:</strong> ${size}</p>
+const prepaidTotal = selectedPrice + product.shipping;
 
-  <p><strong>Color:</strong> ${color}</p>
+const codTotal = selectedPrice + product.shipping + product.codCharge;
 
-  <hr>
+const codRemaining = codTotal - product.codAdvance;
 
-  <p><strong>Product:</strong> ₹${selectedPrice}</p>
+document.getElementById("prepaidAmount").textContent = prepaidTotal;
 
-  <p><strong>Shipping:</strong> ₹${product.shipping}</p>
+document.getElementById("codAdvance").textContent = product.codAdvance;
 
-  <p><strong>Total (Prepaid):</strong> ₹${selectedPrice + product.shipping}</p>
-
-  <hr>
-
-  <p><strong>Partial COD</strong></p>
-
-  <p><strong>COD Charge:</strong> ₹${product.codCharge}</p>
-
-  <p><strong>Pay Now:</strong> ₹${product.codAdvance}</p>
-
-  <p><strong>Pay on Delivery:</strong> ₹${
-    (selectedPrice + product.shipping + product.codCharge) - product.codAdvance
-  }</p>
-`;
-
-const prepaidTotal =
-  selectedPrice +
-  product.shipping;
-
-const codTotal =
-  selectedPrice +
-  product.shipping +
-  product.codCharge;
-
-const codRemaining =
-  codTotal -
-  product.codAdvance;
-
-document.getElementById(
-  "prepaidAmount"
-).textContent =
-  prepaidTotal;
-
-document.getElementById(
-  "codAdvance"
-).textContent =
-  product.codAdvance;
-
-document.getElementById(
-  "codRemaining"
-).textContent =
-  codRemaining;
+document.getElementById("codRemaining").textContent = codRemaining;
 
 function validateForm() {
+  const name = document.getElementById("customerName").value.trim();
 
-  const name =
-    document.getElementById("customerName").value.trim();
+  const phone = document.getElementById("customerPhone").value.trim();
 
-  const phone =
-    document.getElementById("customerPhone").value.trim();
+  const email = document.getElementById("customerEmail").value.trim();
 
-  const email =
-  document
-    .getElementById(
-      "customerEmail"
-    )
-    .value
-    .trim();
+  const address = document.getElementById("customerAddress").value.trim();
 
-  const address =
-    document.getElementById("customerAddress").value.trim();
-
-  const pincode =
-    document.getElementById("customerPincode").value.trim();
+  const pincode = document.getElementById("customerPincode").value.trim();
 
   if (name.length < 2) {
     alert("Please enter your full name.");
@@ -132,18 +84,12 @@ function validateForm() {
     return false;
   }
 
-if (
-  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    alert("Please enter a valid email address.");
 
-  alert(
-    "Please enter a valid email address."
-  );
+    return false;
+  }
 
-  return false;
-
-}
-  
   if (address.length < 10) {
     alert("Please enter your complete address.");
     return false;
@@ -157,38 +103,26 @@ if (
   return true;
 }
 
-
-
 /* ---------- Payment Buttons ---------- */
 
-const prepaidButton =
-  document.getElementById(
-    "prepaidButton"
-  );
+const prepaidButton = document.getElementById("prepaidButton");
 
-const codButton =
-  document.getElementById(
-    "codButton"
-  );
+const codButton = document.getElementById("codButton");
 
 /* ---------- Start Payment ---------- */
 
-async function startPayment(
-  paymentType
-) {
-
+async function startPayment(paymentType) {
+  if (token && paymentType !== "Prepaid") return;
   if (!validateForm()) {
     return;
   }
 
-  paymentLoading.classList.add(
-  "active"
-);
+  paymentLoading.classList.add("active");
 
-prepaidButton.disabled = true;
+  prepaidButton.disabled = true;
 
-codButton.disabled = true;
-  
+  codButton.disabled = true;
+
   let payableAmount;
 
   let amountPaid;
@@ -196,385 +130,208 @@ codButton.disabled = true;
   let balanceDue;
 
   if (paymentType === "Prepaid") {
+    payableAmount = selectedPrice + product.shipping;
 
-    payableAmount =
-      selectedPrice +
-      product.shipping;
-
-    amountPaid =
-      payableAmount;
+    amountPaid = payableAmount;
 
     balanceDue = 0;
-
   } else {
+    payableAmount = product.codAdvance;
 
-    payableAmount =
-      product.codAdvance;
-
-    amountPaid =
-      product.codAdvance;
+    amountPaid = product.codAdvance;
 
     balanceDue =
-      (
-        selectedPrice +
-        product.shipping +
-        product.codCharge
-      ) -
-      product.codAdvance;
-
+      selectedPrice + product.shipping + product.codCharge - product.codAdvance;
   }
 
   try {
+    const response = await fetch("/api/create-order", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: payableAmount * 100,
 
-    const response =
-      await fetch(
-        "/api/create-order",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type":
-              "application/json"
-          },
-          body: JSON.stringify({
+        product: product.title,
 
-  amount:
-    payableAmount * 100,
+        size,
 
-  product:
-    product.title,
+        color,
 
-  size,
+        name: document.getElementById("customerName").value,
 
-  color,
+        phone: document.getElementById("customerPhone").value,
 
-  name:
-    document.getElementById(
-      "customerName"
-    ).value,
+        address: document.getElementById("customerAddress").value,
 
-  phone:
-    document.getElementById(
-      "customerPhone"
-    ).value,
+        pincode: document.getElementById("customerPincode").value,
 
-  address:
-    document.getElementById(
-      "customerAddress"
-    ).value,
+        paymentType,
 
-  pincode:
-    document.getElementById(
-      "customerPincode"
-    ).value,
+        orderTotal:
+          paymentType === "Prepaid"
+            ? selectedPrice + product.shipping
+            : selectedPrice + product.shipping + product.codCharge,
 
-  paymentType,
+        amountPaid,
 
-  orderTotal:
+        balanceDue,
+      }),
+    });
 
-    paymentType === "Prepaid"
-
-      ?
-
-    selectedPrice +
-    product.shipping
-
-      :
-
-    selectedPrice +
-    product.shipping +
-    product.codCharge,
-
-  amountPaid,
-
-  balanceDue
-
-})
-        }
-      );
-
-    const order =
-      await response.json();
+    const order = await response.json();
 
     const options = {
+      key: "rzp_live_T5XUEf1nM7h3c9",
 
-      key:
-        "rzp_live_T5XUEf1nM7h3c9",
+      amount: order.amount,
 
-      amount:
-        order.amount,
+      currency: order.currency,
 
-      currency:
-        order.currency,
+      order_id: order.id,
 
-      order_id:
-        order.id,
+      name: "Creative Detour",
 
-      name:
-        "Creative Detour",
-
-      description:
-        product.title,
+      description: product.title,
 
       prefill: {
+        name: document.getElementById("customerName").value,
 
-        name:
-          document.getElementById(
-            "customerName"
-          ).value,
-
-        contact:
-          document.getElementById(
-            "customerPhone"
-          ).value
-
+        contact: document.getElementById("customerPhone").value,
       },
 
-modal: {
+      modal: {
+        ondismiss() {
+          paymentLoading.classList.remove("active");
 
-  ondismiss() {
+          prepaidButton.disabled = false;
 
-    paymentLoading.classList.remove(
-      "active"
-    );
+          codButton.disabled = false;
+        },
+      },
 
-    prepaidButton.disabled = false;
+      handler: async function (response) {
+        try {
+          const verifyResponse = await fetch("/api/verify-payment", {
+            method: "POST",
 
-    codButton.disabled = false;
+            headers: {
+              "Content-Type": "application/json",
+            },
 
-  }
+            body: JSON.stringify(response),
+          });
 
-},
-      
-      handler:
-        async function (
-          response
-        ) {
+          const result = await verifyResponse.json();
 
-          try {
+          if (!result.success) {
+            alert("Payment Verification Failed");
 
-            const verifyResponse =
-              await fetch(
-                "/api/verify-payment",
-                {
-                  method:
-                    "POST",
+            return;
+          }
+          const orderData = {
+            date: new Date().toLocaleString(),
 
-                  headers: {
-                    "Content-Type":
-                      "application/json"
-                  },
+            orderId: response.razorpay_order_id,
 
-                  body:
-                    JSON.stringify(
-                      response
-                    )
+            product: product.title,
 
-                }
-              );
+            size,
 
-            const result =
-              await verifyResponse.json();
+            color,
 
-            if (!result.success) {
+            name: document.getElementById("customerName").value,
 
-              alert(
-                "Payment Verification Failed"
-              );
+            phone: document.getElementById("customerPhone").value,
 
-              return;
+            email: document.getElementById("customerEmail").value,
 
-            }
-                        const orderData = {
+            address: document.getElementById("customerAddress").value,
 
-              date:
-                new Date()
-                  .toLocaleString(),
+            pincode: document.getElementById("customerPincode").value,
 
-              orderId:
-                response.razorpay_order_id,
+            paymentType,
 
-              product:
-                product.title,
+            orderTotal:
+              paymentType === "Prepaid"
+                ? selectedPrice + product.shipping
+                : selectedPrice + product.shipping + product.codCharge,
+
+            amountPaid,
+
+            balanceDue,
+
+            paymentId: response.razorpay_payment_id,
+          };
+
+          sessionStorage.setItem(
+            "lastOrder",
+            JSON.stringify({
+              orderId: response.razorpay_order_id,
+
+              paymentId: response.razorpay_payment_id,
+
+              product: product.title,
 
               size,
 
               color,
 
-              name:
-                document.getElementById(
-                  "customerName"
-                ).value,
-
-              phone:
-                document.getElementById(
-                  "customerPhone"
-                ).value,
-
-              email:
-                    document.getElementById(
-                    "customerEmail"
-                      ).value,
-                            
-              address:
-                document.getElementById(
-                  "customerAddress"
-                ).value,
-
-              pincode:
-                document.getElementById(
-                  "customerPincode"
-                ).value,
-
               paymentType,
-
-              orderTotal:
-
-                paymentType ===
-                "Prepaid"
-
-                  ?
-
-                selectedPrice +
-                product.shipping
-
-                  :
-
-                selectedPrice +
-                product.shipping +
-                product.codCharge,
 
               amountPaid,
 
               balanceDue,
 
-              paymentId:
-                response.razorpay_payment_id
+              orderTotal:
+                paymentType === "Prepaid"
+                  ? selectedPrice + product.shipping
+                  : selectedPrice + product.shipping + product.codCharge,
+            }),
+          );
 
-            };
+          await fetch("/api/save-order", {
+            method: "POST",
 
-         sessionStorage.setItem(
-  "lastOrder",
-  JSON.stringify({
+            headers: {
+              "Content-Type": "application/json",
+            },
 
-    orderId:
-      response.razorpay_order_id,
+            body: JSON.stringify(orderData),
+          });
 
-    paymentId:
-      response.razorpay_payment_id,
+          window.location.href = "./success.html";
+        } catch (error) {
+          console.error(error);
 
-    product:
-      product.title,
-
-    size,
-
-    color,
-
-    paymentType,
-
-    amountPaid,
-
-    balanceDue,
-
-    orderTotal:
-
-      paymentType === "Prepaid"
-
-      ?
-
-      selectedPrice +
-      product.shipping
-
-      :
-
-      selectedPrice +
-      product.shipping +
-      product.codCharge
-
-  })
-);
-
-await fetch(
-  "/api/save-order",
-  {
-    method: "POST",
-
-    headers: {
-      "Content-Type": "application/json"
-    },
-
-    body: JSON.stringify(orderData)
-
-  }
-);
-
-window.location.href =
-  "./success.html";
-
-          } catch (error) {
-
-            console.error(
-              error
-            );
-
-            alert(
-              "Verification Error"
-            );
-
-          }
-
+          alert("Verification Error");
         }
-
+      },
     };
 
-    const razorpay =
-      new Razorpay(
-        options
-      );
+    const razorpay = new Razorpay(options);
 
     razorpay.open();
-
   } catch (error) {
+    console.error(error);
 
-    console.error(
-      error
-    );
+    paymentLoading.classList.remove("active");
 
-paymentLoading.classList.remove(
-  "active"
-);
+    prepaidButton.disabled = false;
 
-prepaidButton.disabled = false;
+    codButton.disabled = false;
 
-codButton.disabled = false;
-    
-    alert(
-      "Failed to start payment"
-    );
-
+    alert("Failed to start payment");
   }
-
 }
 
 /* ---------- Buttons ---------- */
 
-prepaidButton.addEventListener(
-  "click",
-  () => {
+prepaidButton.addEventListener("click", () => {
+  startPayment("Prepaid");
+});
 
-    startPayment(
-      "Prepaid"
-    );
-
-  }
-);
-
-codButton.addEventListener(
-  "click",
-  () => {
-
-    startPayment(
-      "Partial COD"
-    );
-
-  }
-);
+codButton.addEventListener("click", () => {
+  startPayment("Partial COD");
+});

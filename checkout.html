@@ -4,10 +4,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <title>Checkout | Creative Detour</title>
 
   <link rel="stylesheet" href="./assets/css/styles.css">
+  <script>
+  window.catalogueRequest = fetch('/api/catalog', {cache:'no-store',signal:AbortSignal.timeout(12000)}).catch(()=>null);
+  </script>
+  <link rel="modulepreload" href="./assets/js/data/original-products.js">
+  <link rel="modulepreload" href="./assets/js/data/products.js">
 </head>
 
 <body>
@@ -20,7 +25,8 @@
   </div>
 </header>
 
-<main class="section">
+<div class="container loader-note" role="status"><a href="./shop.html">← Back to shop</a> <span>Loading product…</span></div>
+<main class="section" hidden>
 
   <div class="container">
 
@@ -38,29 +44,29 @@
 
     <input
       type="text"
-      id="customerName"
+      id="customerName" aria-label="Name" autocomplete="name"
       placeholder="Full Name"
       required>
 
     <input
       type="tel"
-      id="customerPhone"
+      id="customerPhone" aria-label="Phone" autocomplete="tel"
       placeholder="Phone Number"
       required>
     <input
   type="email"
-  id="customerEmail"
+  id="customerEmail" aria-label="Email" autocomplete="email"
   placeholder="Email Address"
   required>
     
     <textarea
-      id="customerAddress"
+      id="customerAddress" aria-label="Address" autocomplete="street-address"
       placeholder="Full Address"
       required></textarea>
 
     <input
       type="text"
-      id="customerPincode"
+      id="customerPincode" aria-label="Pincode" autocomplete="postal-code" inputmode="numeric"
       placeholder="Pincode"
       required>
 

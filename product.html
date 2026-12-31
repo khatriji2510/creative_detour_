@@ -8,6 +8,11 @@
   <title>Creative Detour</title>
 
   <link rel="stylesheet" href="./assets/css/styles.css">
+  <script>
+  window.catalogueRequest = fetch('/api/catalog', {cache:'no-store',signal:AbortSignal.timeout(12000)}).catch(()=>null);
+  </script>
+  <link rel="modulepreload" href="./assets/js/data/original-products.js">
+  <link rel="modulepreload" href="./assets/js/data/products.js">
 </head>
 
 <body>
@@ -20,7 +25,8 @@
   </div>
 </header>
 
-<main class="section">
+<div class="container loader-note" role="status"><a href="./shop.html">← Back to shop</a> <span>Loading product…</span></div>
+<main class="section" hidden>
 
   <div class="container">
 
