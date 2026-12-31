@@ -13,6 +13,20 @@
   </script>
   <link rel="modulepreload" href="./assets/js/data/original-products.js">
   <link rel="modulepreload" href="./assets/js/data/products.js">
+<style>
+  html:has(#sizeGuide[open]) { overflow: hidden; }
+  #sizeGuide { width:min(94vw, 840px); max-width:96vw; max-height:92vh; max-height:92dvh;
+    margin:auto; padding:0; color:var(--text,#fff); background:#111;
+    border:1px solid #ffffff30; border-radius:16px; overscroll-behavior:contain; }
+  #sizeGuide::backdrop { background:rgba(0,0,0,.8); }
+  #sizeGuide .guideBar { display:flex; align-items:center; justify-content:space-between;
+    padding:6px 8px 6px 18px; position:sticky; top:0; background:#111; }
+  #sizeGuide button { cursor:pointer; width:44px; height:44px; border:none;
+    background:transparent; color:inherit; font:30px/1 Arial,sans-serif; }
+  #sizeGuide img { width:100%; height:auto; max-height:calc(90vh - 58px);
+    max-height:calc(90dvh - 58px); object-fit:contain; }
+  #sizeGuide p { padding:18px; }
+</style>
 </head>
 
 <body>
@@ -79,8 +93,8 @@
   <a
     id="sizeChartLink"
     class="size-chart-link"
-    target="_blank"
-    rel="noopener noreferrer">
+    aria-haspopup="dialog"
+    aria-controls="sizeGuide">
 
     📏 View Size Guide
 
@@ -177,5 +191,47 @@
 
 <script type="module" src="./assets/js/product.js"></script>
 
+<dialog id="sizeGuide" aria-labelledby="guideTitle">
+  <div class="guidePanel">
+    <div class="guideBar">
+      <strong id="guideTitle">Size guide</strong>
+      <button type="button" autofocus aria-label="Close size guide">×</button>
+    </div>
+    <p role="status">Loading size guide…</p>
+    <img alt="Product size chart" hidden>
+  </div>
+</dialog>
+<script>
+(() => {
+  const link = document.getElementById('sizeChartLink');
+  const dialog = document.getElementById('sizeGuide');
+  const image = dialog.querySelector('img');
+  const status = dialog.querySelector('p');
+  link.addEventListener('click', event => {
+    event.preventDefault();
+    if (!link.href || dialog.open) return;
+    if (image.hidden || image.src !== link.href) {
+      image.hidden = true;
+      status.hidden = false;
+      status.textContent = 'Loading size guide…';
+      image.alt = document.getElementById('productTitle').textContent + ' size chart';
+      image.onload = () => {
+        status.hidden = true;
+        image.hidden = false;
+      };
+      image.onerror = () => {
+        status.textContent = 'The chart couldn’t load. Close and reopen to retry.';
+      };
+      image.src = link.href;
+    }
+    dialog.showModal();
+  });
+  dialog.querySelector('button').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => {
+    if (event.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => link.focus({preventScroll:true}));
+})();
+</script>
 </body>
 </html>
