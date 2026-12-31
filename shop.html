@@ -3,9 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Shop all items from Creative Detour, with premium filters and responsive product cards." />
+  <meta name="description" content="Browse oversized tees, baby tees, regular tees and posters from Creative Detour." />
   <title>Creative Detour — Shop</title>
   <link rel="stylesheet" href="./assets/css/styles.css" />
+  <script>
+  window.catalogueRequest = fetch('/api/catalog', {cache:'no-store',signal:AbortSignal.timeout(12000)}).catch(()=>null);
+  </script>
+  <link rel="modulepreload" href="./assets/js/data/original-products.js">
+  <link rel="modulepreload" href="./assets/js/data/products.js">
 </head>
 <body class="page page-shop">
   <div class="page-transition"></div>
@@ -37,14 +42,14 @@
         <p class="eyebrow">Shop / All Items</p>
         <div class="shop-hero__row">
           <div>
-            <h1>Modern essentials, filtered with precision.</h1>
+            <h1>Shop the collection</h1>
             <p>
-              Browse the full collection. Use the category controls to instantly refine the selection.
+              <a href="https://www.instagram.com/creative_detour_/">Want a custom print? DM us on Instagram ↗</a>
             </p>
           </div>
           <div class="shop-hero__stats">
             <span class="shop-hero__stat-label">Collection size</span>
-            <span class="shop-hero__stat-value" id="totalProducts">00</span>
+            <span class="shop-hero__stat-value" id="totalProducts">—</span>
           </div>
         </div>
       </div>
@@ -65,9 +70,10 @@
       </aside>
 
       <section class="shop-results">
+        <div class="tools"><input id="search" type="search" aria-label="Search collection" placeholder="Search products"><select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="1">Price ↑</option><option value="-1">Price ↓</option></select></div>
         <div class="shop-results__header reveal">
           <p class="shop-results__label" id="resultsLabel">All items</p>
-          <p class="shop-results__count" id="resultsCount">0 products</p>
+          <p class="shop-results__count" id="resultsCount" aria-live="polite">Loading…</p>
         </div>
 
         <div class="product-grid" id="productGrid"></div>

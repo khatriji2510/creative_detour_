@@ -1,38 +1,51 @@
 import { heroSlides, featuredIds } from "./data/content.js";
-import { products } from "./data/products.js";
-import { createProductCard, setupMobileNav, setupPageTransitions, setupRevealAnimations } from "./shared.js";
+let products = [];
+import {
+  createProductCard,
+  setupMobileNav,
+  setupPageTransitions,
+  setupRevealAnimations,
+} from "./shared.js";
 
-function renderHeroSlide(slide) {
-  const slideEl = document.createElement("div");
-  slideEl.className = "hero__slide";
-
-  const media = document.createElement("div");
-  media.className = "hero__slide-media";
-
-  if (slide.media.type === "video") {
-    const video = document.createElement("video");
-    video.src = slide.media.src;
-    video.poster = slide.media.poster || "";
-    video.autoplay = true;
-    video.loop = true;
-    video.muted = true;
-    video.playsInline = true;
-    video.preload = "metadata";
-    video.setAttribute("aria-label", slide.media.alt || "Hero video");
-    media.appendChild(video);
-  } else {
-    const img = document.createElement("img");
-    img.src = slide.media.src;
-    img.alt = slide.media.alt || "Hero media";
-    img.loading = "eager";
-    img.decoding = "async";
-    media.appendChild(img);
-  }
-
-  slideEl.appendChild(media);
-  return slideEl;
+function renderHeroSlide(slide, index) {
+  if (!index) return document.querySelector("#heroMedia .hero__slide");
+  const el = document.createElement("div");
+  el.className = "hero__slide";
+  el.innerHTML = '<div class="hero__slide-media"></div>';
+  return el;
+}
+function requestSlide(el, index) {
+  if (el.querySelector("img")) return;
+  const img = document.createElement("img");
+  img.alt = [
+    "Donnie Darko tee",
+    "Donnie and Gretchen poster",
+    "Frank artwork poster",
+  ][index];
+  img.src =
+    "./assets/media/fast/hero-0" +
+    (index + 1) +
+    ".jpg." +
+    (innerWidth <= 760 ? 840 : 1600) +
+    ".webp";
+  el.firstElementChild.append(img);
 }
 
+function syncLink(i) {
+  const p = products.find(
+    (p) =>
+      p.id ===
+      ["noir-oversized-tee", "donnie-gretchen-poster", "frank-artwork-poster"][
+        i
+      ],
+  );
+  const a = document.querySelector(".hero__actions a");
+  a.href = p ? "./product.html?id=" + encodeURIComponent(p.id) : "./shop.html";
+  a.textContent = p
+    ? (i ? "Shop poster · from ₹" : "Shop tee · ₹") +
+      (p.variants ? Math.min(...p.variants.map((v) => v.price)) : p.price)
+    : "Shop now";
+}
 function setupHero() {
   const heroMedia = document.getElementById("heroMedia");
   const heroIndicators = document.getElementById("heroIndicators");
@@ -66,15 +79,25 @@ function setupHero() {
   function syncContent(index) {
     const slide = heroSlides[index];
     heroTitle.textContent = slide.title;
-    heroCopy.textContent = slide.copy;
+    heroCopy.textContent = [
+      "Donnie Darko oversized tee · 260 GSM terry",
+      "A4 or A3 · With or without a frame",
+      "A4 or A3 · With or without a frame",
+    ][index];
+    syncLink(index);
     heroDrop.textContent = slide.drop;
     heroFocus.textContent = slide.focus;
   }
 
   function activateSlide(index, userInitiated = false) {
     current = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => slide.classList.toggle("is-active", i === current));
-    buttons.forEach((btn, i) => btn.classList.toggle("is-active", i === current));
+    requestSlide(slides[current], current);
+    slides.forEach((slide, i) =>
+      slide.classList.toggle("is-active", i === current),
+    );
+    buttons.forEach((btn, i) =>
+      btn.classList.toggle("is-active", i === current),
+    );
     syncContent(current);
 
     if (userInitiated) restartTimer();
@@ -90,8 +113,12 @@ function setupHero() {
 
   function restartTimer() {
     if (intervalId) clearInterval(intervalId);
-    if (isHovering) return;
-    intervalId = setInterval(next, 3000);
+    if (
+      isHovering ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    intervalId = setInterval(next, 7000);
   }
 
   heroMedia.addEventListener("mouseenter", () => {
@@ -104,17 +131,25 @@ function setupHero() {
     restartTimer();
   });
 
-  heroMedia.addEventListener("touchstart", (e) => {
-    touchStartX = e.touches[0].clientX;
-  }, { passive: true });
+  heroMedia.addEventListener(
+    "touchstart",
+    (e) => {
+      touchStartX = e.touches[0].clientX;
+    },
+    { passive: true },
+  );
 
-  heroMedia.addEventListener("touchend", (e) => {
-    const touchEndX = e.changedTouches[0].clientX;
-    const delta = touchEndX - touchStartX;
-    if (Math.abs(delta) > 45) {
-      delta < 0 ? next() : prev();
-    }
-  }, { passive: true });
+  heroMedia.addEventListener(
+    "touchend",
+    (e) => {
+      const touchEndX = e.changedTouches[0].clientX;
+      const delta = touchEndX - touchStartX;
+      if (Math.abs(delta) > 45) {
+        delta < 0 ? next() : prev();
+      }
+    },
+    { passive: true },
+  );
 
   prevBtn?.addEventListener("click", prev);
   nextBtn?.addEventListener("click", next);
@@ -132,7 +167,9 @@ function renderFeatured() {
     .filter(Boolean);
 
   featuredGrid.innerHTML = "";
-  selected.forEach((product) => featuredGrid.appendChild(createProductCard(product)));
+  selected.forEach((product) =>
+    featuredGrid.appendChild(createProductCard(product)),
+  );
 
   // Animate newly inserted cards
   setupRevealAnimations();
@@ -141,4 +178,14 @@ function renderFeatured() {
 setupPageTransitions();
 setupMobileNav();
 setupHero();
-renderFeatured();
+import("./data/products.js")
+  .then((data) => {
+    products = data.products;
+    syncLink(
+      [...document.querySelectorAll(".hero__slide")].findIndex((el) =>
+        el.classList.contains("is-active"),
+      ),
+    );
+    renderFeatured();
+  })
+  .catch(console.error);

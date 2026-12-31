@@ -1,8 +1,9 @@
+import { cover } from "./covers.js";
 export function formatPrice(price) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
-    maximumFractionDigits: 0
+    maximumFractionDigits: 0,
   }).format(price);
 }
 
@@ -28,7 +29,7 @@ export function mediaNode(media) {
     wrapper.appendChild(video);
   } else {
     const img = document.createElement("img");
-    img.src = media.src;
+    img.src = cover(media.src);
     img.alt = media.alt || "Product media";
     img.loading = "lazy";
     img.decoding = "async";
@@ -60,7 +61,6 @@ export function createProductCard(product) {
     overlay.appendChild(spacer);
   }
 
-
   media.appendChild(overlay);
 
   const body = document.createElement("div");
@@ -73,27 +73,22 @@ export function createProductCard(product) {
   const meta = document.createElement("div");
   meta.className = "product-card__meta";
 
-const price = document.createElement("span");
+  const price = document.createElement("span");
 
-price.className = "price";
+  price.className = "price";
 
-const displayPrice =
-  product.price ??
-  product.variants[0].price;
+  const displayPrice = product.price ?? product.variants[0].price;
 
-price.textContent =
-  formatPrice(displayPrice) +
-  (product.variants ? "+" : "");
+  price.textContent = formatPrice(displayPrice) + (product.variants ? "+" : "");
 
-const cta = document.createElement("a");
+  const cta = document.createElement("a");
 
-cta.className = "card-link";
+  cta.className = "card-link";
 
-cta.textContent = "Buy Now";
+  cta.textContent = "View →";
+  cta.setAttribute("aria-label", "View " + product.title);
 
-cta.href = `./product.html?id=${product.id}`;
-
-
+  cta.href = `./product.html?id=${product.id}`;
 
   meta.append(price, cta);
   body.append(title, meta);
@@ -129,50 +124,7 @@ export function setupMobileNav() {
   });
 }
 
-export function setupRevealAnimations() {
-  const items = document.querySelectorAll(".reveal");
-
-  if (!("IntersectionObserver" in window)) {
-    items.forEach((item) => item.classList.add("is-visible"));
-    return;
-  }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.14, rootMargin: "0px 0px -40px 0px" }
-  );
-
-  items.forEach((item) => observer.observe(item));
-}
-
+export function setupRevealAnimations() {}
 export function setupPageTransitions() {
-  const internalLinks = [...document.querySelectorAll('a[href]')].filter((link) => {
-    const href = link.getAttribute("href") || "";
-    if (href.startsWith("mailto:") || href.startsWith("tel:") || href.startsWith("#")) return false;
-    if (link.target === "_blank") return false;
-    return href.endsWith(".html") || href.startsWith("./");
-  });
-
-  internalLinks.forEach((link) => {
-    link.addEventListener("click", (event) => {
-      const href = link.getAttribute("href");
-      if (!href) return;
-      if (href.includes("#") && !href.endsWith(".html")) return;
-
-      event.preventDefault();
-      document.body.classList.add("is-navigating");
-      setTimeout(() => {
-        window.location.href = href;
-      }, 180);
-    });
-  });
-
-  requestAnimationFrame(() => document.body.classList.add("is-ready"));
+  document.body.classList.add("is-ready");
 }

@@ -3,12 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Premium fashion brand website with editorial storytelling and luxury ecommerce experience." />
+  <meta name="description" content="Shop Creative Detour graphic tees, baby tees, film posters and custom prints in India." />
   <title>Creative Detour </title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- System font stack intentionally used for reliability and deployment simplicity -->
   <link rel="stylesheet" href="./assets/css/styles.css" />
+  <script>
+  window.catalogueRequest = fetch('/api/catalog', {cache:'no-store',signal:AbortSignal.timeout(12000)}).catch(()=>null);
+  </script>
+  <link rel="modulepreload" href="./assets/js/data/original-products.js">
+  <link rel="modulepreload" href="./assets/js/data/products.js">
 </head>
 <body class="page page-home">
   <div class="page-transition"></div>
@@ -37,7 +39,7 @@
   <main>
     <section class="hero" aria-label="Featured collection">
       <div class="hero__media-wrap">
-        <div class="hero__media" id="heroMedia"></div>
+        <div class="hero__media" id="heroMedia"><div class="hero__slide is-active"><div class="hero__slide-media"><picture><source media="(max-width:760px)" srcset="./assets/media/fast/hero-01.jpg.840.webp"><img src="./assets/media/fast/hero-01.jpg.1600.webp" fetchpriority="high" alt="Donnie Darko oversized graphic tee"></picture></div></div></div>
         <div class="hero__overlay"></div>
 
         <div class="hero__frame container">
@@ -45,11 +47,11 @@
             <p class="eyebrow">Posters · Prints · Graphic Tees</p>
             <h1 class="hero__title" id="heroTitle">Why Are You Wearing That Stupid Man Suit?</h1>
             <p class="hero__copy" id="heroCopy">
-             Premium oversized graphic tee blends cinematic nostalgia with modern streetwear aesthetics.
+             Donnie Darko oversized tee · 260 GSM terry
             </p>
             <div class="hero__actions">
               <a class="btn btn--primary" href="./shop.html">Shop Now</a>
-              <a class="btn btn--secondary" href="#featured">View Collection</a>
+              <a class="btn btn--secondary" href="#featured">Browse collection</a>
             </div>
           </div>
 
@@ -83,7 +85,7 @@
           </p>
         </div>
 
-        <div class="product-strip reveal" id="featuredGrid"></div>
+        <div class="product-strip reveal" id="featuredGrid" aria-live="polite">Loading collection…</div>
       </div>
     </section>
 
@@ -93,13 +95,13 @@
   <div class="story-media__card">
 
     <img
-      src="./assets/media/editorial-story.jpg"
-      alt="Editorial Portrait"
+      loading="lazy" src="./assets/media/editorial-story.jpg"
+      alt="Creative Detour"
       class="story-image"
     >
 
     <div class="story-media__tag">
-      Editorial Portrait
+      Creative Detour
     </div>
 
   </div>
@@ -141,12 +143,12 @@
       <div class="container contact-grid">
         <div class="contact-copy reveal">
           <p class="eyebrow">Contact</p>
-          <h2>For collaborations, wholesale, or launch inquiries.</h2>
+          <h2>Have a design in mind? Send it to us on Instagram.</h2>
           
         </div>
 
         <div class="contact-card reveal">
-          <a href="mailto:hello@noiratelier.com" class="contact-link">khatripublishers7@gmail.com</a>
+          <a href="mailto:khatripublishers7@gmail.com" class="contact-link">khatripublishers7@gmail.com</a>
           <a href="https://www.instagram.com/creative_detour_/" class="contact-link" target="_blank" rel="noreferrer">
   Instagram
 </a>
@@ -158,7 +160,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>© 2026 Creative Detour. All rights reserved.</p>
+      <p>© 2027 Creative Detour. All rights reserved.</p>
       <p>Posters, prints and things I couldn't stop making.</p>
     </div>
   </footer>
